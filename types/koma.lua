@@ -7,6 +7,7 @@
 ---@alias KomaColumnDisplay "normal"|"tabbed"
 ---@alias KomaTabIndicatorPosition "left"|"right"|"top"|"bottom"
 ---@alias KomaPresetColumnWidth number|{ proportion: number }|{ fixed: integer }
+---@alias KomaOpenMode "tile"|"float"|"fullscreen"|"maximized"|"deck_top"|"stash_background"
 ---@alias KomaBlockOut "agent_capture"|"screencast"|"screencopy"|"all"
 ---@alias KomaAnimationSolverKind "spring"|"hooke"|"hooke_spring"|"analytical_spring"|"analytical"
 ---@alias KomaKinematicProfile "instant"|"minimum_jerk"|"spring"|"hooke"|"hooke_spring"|"bezier"
@@ -113,14 +114,47 @@
 ---@field border? KomaAnimationChannelSpec
 ---@field workspaces? KomaAnimationChannelSpec
 
+---@class KomaFloatingPosSpec
+---@field x integer
+---@field y integer
+---@field anchor? KomaAnchorName
+
+---@class KomaWindowMatchSpec
+---@field app_id? string
+---@field title? string
+---@field workspace? string
+---@field is_floating? boolean
+---@field is_focused? boolean
+---@field is_modal_dialog? boolean
+---@field is_xwayland? boolean
+---@field is_screencast_target? boolean
+---@field is_agent_workspace? boolean
+---@field at_startup? boolean
+
+---@class KomaInitialWindowRuleSpec
+---@field open_on_output? string
+---@field open_on_workspace? string
+---@field open_mode? KomaOpenMode
+---@field open_focused? boolean
+---@field default_width? KomaPresetColumnWidth
+---@field width? KomaPresetColumnWidth
+---@field default_height? KomaPresetColumnWidth
+---@field height? KomaPresetColumnWidth
+---@field max_width? KomaPresetColumnWidth
+---@field max_height? KomaPresetColumnWidth
+---@field min_width? KomaPresetColumnWidth
+---@field min_height? KomaPresetColumnWidth
+---@field default_floating_pos? KomaFloatingPosSpec
+
 ---@class KomaWindowRuleSpec
 ---@field name? string
----@field matches? table[]
----@field excludes? table[]
----@field initial? table
+---@field matches? KomaWindowMatchSpec[]
+---@field excludes? KomaWindowMatchSpec[]
+---@field initial? KomaInitialWindowRuleSpec
 ---@field opacity? number
 ---@field inactive_opacity? number
 ---@field animation? string
+---@field immediate? boolean
 ---@field no_blur? boolean
 ---@field no_shadow? boolean
 ---@field border_color? string
@@ -128,6 +162,7 @@
 ---@field clip_to_geometry? boolean
 ---@field focusable? boolean
 ---@field pin_on_output? boolean
+---@field emulate_touch? boolean
 ---@field suppress_events? string[]
 ---@field block_out_from? KomaBlockOut
 
@@ -142,9 +177,13 @@
 
 ---@class KomaOutputInfo
 ---@field name string
+---@field x integer
+---@field y integer
 ---@field width integer
 ---@field height integer
 ---@field scale number
+---@field transform KomaMonitorTransform
+---@field enabled boolean
 ---@field refresh_mhz integer
 ---@field active_workspace string
 ---@field focused boolean
@@ -154,6 +193,8 @@
 ---@field name string
 ---@field layout KomaLayoutMode
 ---@field presentation "headed"|"headless"
+---@field bound_output? string
+---@field displayed_on? string
 ---@field focused_window_id? integer
 ---@field window_count integer
 ---@field active boolean
@@ -355,7 +396,7 @@ function MacroContext:dispatch(action) end
 ---@field layout fun(mode: KomaLayoutMode)
 ---@field monitor fun(spec: KomaMonitorSpec)
 ---@field workspace fun(spec: table)
----@field dwindle fun(spec: { force_split?: 0|1|2, preserve_split?: boolean, smart_split?: boolean, use_active_for_splits?: boolean, default_split_ratio?: number, split_width_multiplier?: number, smart_resizing?: boolean, pseudotile?: boolean, inner_gap?: integer, outer_gap?: integer })
+---@field dwindle fun(spec: { force_split?: 0|1|2, preserve_split?: boolean, smart_split?: boolean, use_active_for_splits?: boolean, default_split_ratio?: number, split_width_multiplier?: number, smart_resizing?: boolean, pseudotile?: boolean, size_limits_tiled?: boolean, inner_gap?: integer, outer_gap?: integer })
 ---@field scrolling fun(spec: { preset_column_widths?: KomaPresetColumnWidth[], preset_window_heights?: KomaPresetColumnWidth[], default_column_width?: KomaPresetColumnWidth, default_column_display?: KomaColumnDisplay, tab_indicator?: { enabled?: boolean, hide_when_single_tab?: boolean, place_within_column?: boolean, position?: KomaTabIndicatorPosition, width?: number, gap?: number, gaps_between_tabs?: number, length_proportion?: number, corner_radius?: number }, center_focused_column?: KomaCenterFocusedColumn, always_center_single_column?: boolean, camera_damping_ratio?: number, camera_stiffness?: number, swipe_working_area_movement?: number, inner_gap?: integer, outer_gap?: integer, edge_auto_scroll?: { enabled?: boolean, trigger_width?: number, delay_ms?: number, max_speed?: number } })
 ---@field input fun(spec: KomaInputSpec)
 ---@field device fun(spec: table)
@@ -364,12 +405,13 @@ function MacroContext:dispatch(action) end
 ---@field spring fun(name: string, spec: { mass?: number, damping?: number, damping_ratio?: number, stiffness?: number, epsilon?: number })
 ---@field xwayland fun(spec: { enabled?: boolean, path?: string, isolate_agent_workspaces?: boolean })
 ---@field env fun(key: string, val: string)
----@field bind fun(chord: string, action: KomaAction|fun(ctx: KomaMacroContext), opts?: { desc?: string, repeat?: boolean, cooldown_ms?: integer, allow_when_locked?: boolean, pass_through?: boolean, edge?: "press"|"release"|"both", when_preempted?: "allow"|"ignore" }): KomaHandle
+---@field resolve_path fun(path: string): string
+---@field bind fun(chord: string, action: KomaAction|fun(ctx: KomaMacroContext), opts?: { desc?: string, repeat_while_held?: boolean, cooldown_ms?: integer, allow_when_locked?: boolean, pass_through?: boolean, edge?: "press"|"release"|"both", when_preempted?: "allow"|"ignore" }): KomaHandle
 ---@field unbind fun(chord: string)
 ---@field mode fun(name: string, spec: table)
 ---@field gesture fun(spec: { fingers: 2|3|4|5, direction: "left"|"right"|"up"|"down"|"horizontal"|"vertical"|"pinch_in"|"pinch_out", action: KomaAction|fun(ctx: KomaMacroContext), cooldown_ms?: integer, allow_when_locked?: boolean, when_preempted?: "allow"|"ignore", desc?: string }): KomaHandle
 ---@field on fun(event: KomaEventName, callback: fun(ctx: KomaMacroContext, event?: table))
----@field act { spawn: fun(argv: string[]): KomaAction, window: { close: fun(): KomaAction, float_toggle: fun(): KomaAction, pseudotile_toggle: fun(): KomaAction, fullscreen_toggle: fun(): KomaAction, drag_move: fun(): KomaAction, drag_resize: fun(): KomaAction, resize: fun(spec: { width?: integer, height?: integer }): KomaAction, move_direction: fun(dir: string): KomaAction, swap_direction: fun(dir: string): KomaAction, move_to_workspace: fun(ws: string): KomaAction, focus: fun(win_id: integer): KomaAction, move_to_monitor: fun(name: string): KomaAction, move_to_monitor_direction: fun(dir: string): KomaAction, move_to_monitor_left: fun(): KomaAction, move_to_monitor_right: fun(): KomaAction, move_to_monitor_up: fun(): KomaAction, move_to_monitor_down: fun(): KomaAction }, monitor: { focus: fun(name: string): KomaAction, focus_direction: fun(dir: string): KomaAction, focus_left: fun(): KomaAction, focus_right: fun(): KomaAction, focus_up: fun(): KomaAction, focus_down: fun(): KomaAction }, dwindle: table, scrolling: { switch_preset_column_width: fun(): KomaAction, switch_preset_column_width_back: fun(): KomaAction, switch_preset_window_height: fun(): KomaAction, toggle_column_tabbed_display: fun(): KomaAction, switch_preset_window_height_back: fun(): KomaAction, reset_window_height: fun(): KomaAction, maximize_column: fun(): KomaAction, center_column: fun(): KomaAction, move_column_left: fun(): KomaAction, move_column_right: fun(): KomaAction, consume_window_into_column: fun(): KomaAction, expel_window_from_column: fun(): KomaAction, consume_or_expel_window_left: fun(): KomaAction, consume_or_expel_window_right: fun(): KomaAction, swipe: fun(): KomaAction }, scratchpad: table, focus: table, workspace: { focus: fun(ws: string): KomaAction, focus_next: fun(): KomaAction, focus_prev: fun(): KomaAction, peek: fun(ws: string): KomaAction, set_layout: fun(mode: KomaLayoutMode, workspace?: string): KomaAction }, deck: table, scroll_strip: table, overview: table, mode: table, macro: table, compositor: table }
+---@field act { spawn: fun(argv: string[]): KomaAction, window: { close: fun(): KomaAction, float_toggle: fun(): KomaAction, pseudotile_toggle: fun(): KomaAction, toggle_touch_emulation: fun(): KomaAction, fullscreen_toggle: fun(): KomaAction, drag_move: fun(): KomaAction, drag_resize: fun(): KomaAction, resize: fun(spec: { width?: integer, height?: integer }): KomaAction, move_direction: fun(dir: string): KomaAction, swap_direction: fun(dir: string): KomaAction, move_to_workspace: fun(ws: string, opts?: { follow?: boolean }): KomaAction, focus: fun(win_id: integer): KomaAction, move_to_monitor: fun(name: string, opts?: { follow?: boolean }): KomaAction, move_to_monitor_direction: fun(dir: string, opts?: { follow?: boolean }): KomaAction, move_to_monitor_left: fun(): KomaAction, move_to_monitor_right: fun(): KomaAction, move_to_monitor_up: fun(): KomaAction, move_to_monitor_down: fun(): KomaAction }, monitor: { focus: fun(name: string): KomaAction, focus_direction: fun(dir: string): KomaAction, focus_left: fun(): KomaAction, focus_right: fun(): KomaAction, focus_up: fun(): KomaAction, focus_down: fun(): KomaAction, swap_workspaces: fun(monitor: string, other?: string): KomaAction }, dwindle: table, scrolling: { switch_preset_column_width: fun(): KomaAction, switch_preset_column_width_back: fun(): KomaAction, switch_preset_window_height: fun(): KomaAction, toggle_column_tabbed_display: fun(): KomaAction, switch_preset_window_height_back: fun(): KomaAction, reset_window_height: fun(): KomaAction, maximize_column: fun(): KomaAction, center_column: fun(): KomaAction, move_column_left: fun(): KomaAction, move_column_right: fun(): KomaAction, consume_window_into_column: fun(): KomaAction, expel_window_from_column: fun(): KomaAction, consume_or_expel_window_left: fun(): KomaAction, consume_or_expel_window_right: fun(): KomaAction, swipe: fun(): KomaAction }, scratchpad: table, focus: table, workspace: { focus: fun(ws: string): KomaAction, focus_on_current_monitor: fun(ws: string): KomaAction, move_to_monitor: fun(monitor: string, workspace?: string): KomaAction, move_to_monitor_direction: fun(dir: string): KomaAction, move_to_monitor_left: fun(): KomaAction, move_to_monitor_right: fun(): KomaAction, move_to_monitor_up: fun(): KomaAction, move_to_monitor_down: fun(): KomaAction, focus_next: fun(): KomaAction, focus_prev: fun(): KomaAction, peek: fun(ws: string): KomaAction, set_layout: fun(mode: KomaLayoutMode, workspace?: string): KomaAction }, deck: table, scroll_strip: table, overview: table, overlay: table, mode: table, macro: table, compositor: table, reload_config: fun(): KomaAction, quit: fun(): KomaAction }
 ---@field rule { window: fun(spec: KomaWindowRuleSpec): KomaHandle, layer: fun(spec: table): KomaHandle }
 ---@field macro { define: fun(spec: table): KomaHandle }
 koma = {}

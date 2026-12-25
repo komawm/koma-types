@@ -4,6 +4,24 @@ All notable changes to the koma-types LuaLS definitions are recorded here. Versi
 
 ## [Unreleased]
 
+### Changed
+
+- Regenerated `types/koma.lua` from `komactl gen-types` at Koma revision
+  `eba9131a6ea63744f11c3585805d976add5f8680` (`sha256`
+  `a3b1623684dac4f4265510f8aab2ea8562dc5c44e1bd4afff1088b746802ad17`):
+  - Enriched `KomaOutputInfo` (`x`, `y`, `transform`, `enabled`) and
+    `KomaWorkspaceInfo` (`bound_output?`, `displayed_on?`).
+  - Added multi-monitor workspace/window actions (`workspace.focus_on_current_monitor`,
+    `workspace.move_to_monitor`, `workspace.move_to_monitor_direction`,
+    `workspace.move_to_monitor_{left,right,up,down}`, `monitor.swap_workspaces`,
+    `opts?: { follow?: boolean }` on `window.move_to_workspace`,
+    `window.move_to_monitor`, and `window.move_to_monitor_direction`), plus
+    `window.toggle_touch_emulation`, `overlay`, `reload_config`, and `quit`.
+  - Added typed window rule specs (`KomaOpenMode`, `KomaFloatingPosSpec`,
+    `KomaWindowMatchSpec`, `KomaInitialWindowRuleSpec`, `immediate?`,
+    `emulate_touch?`), `dwindle.size_limits_tiled?`, `koma.resolve_path`, and
+    `bind` option `repeat_while_held?` (replacing `repeat?`).
+
 ## [0.0.1] - 2026-11-16
 
 ### Added (agent cursor & multi-waypoint macro types)
