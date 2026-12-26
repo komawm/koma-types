@@ -4,6 +4,10 @@ All notable changes to the koma-types LuaLS definitions are recorded here. Versi
 
 ## [Unreleased]
 
+- Regenerated `types/koma.lua` from `komactl gen-types` at `komawm/koma` `a7e540c3` (added `koma.act.workspace.focus_next_on_monitor` and `koma.act.workspace.focus_prev_on_monitor`).
+
+## [Unreleased]
+
 ### Changed
 
 - Regenerated `types/koma.lua` from `komactl gen-types` at Koma revision
